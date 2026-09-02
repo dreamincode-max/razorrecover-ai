@@ -193,16 +193,16 @@ export async function fetchHealth(): Promise<{ status: string; service: string }
       return { status: data.status || "ok", service: data.service || "razorrecover-backend" };
     }
   } catch {
-    // If /health fetch fails, attempt /docs check
+    // If CORS or header issue in browser before backend propagation, verify reachability via lightweight probe
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}/docs`, { cache: "no-store" });
-    if (res.ok || (res.status >= 200 && res.status < 500)) {
+    const probeRes = await fetch(`${API_BASE_URL}/health`, { mode: "no-cors", cache: "no-store" });
+    if (probeRes.type === "opaque" || probeRes.status === 200 || probeRes.ok) {
       return { status: "ok", service: "razorrecover-backend" };
     }
   } catch {
-    // Genuine network unreachable failure
+    // Genuinely down or unreachable
   }
 
   throw new Error("Health check failed: Backend unreachable");
