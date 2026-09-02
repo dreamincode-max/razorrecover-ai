@@ -245,7 +245,10 @@ export async function runSimulation(payload: SimulationRequest = {}): Promise<Si
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ case_count: 1000, random_seed: 42, ...payload })
   });
-  if (!res.ok) throw new Error(`Simulation run failed: ${res.statusText}`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || `Simulation run failed: ${res.statusText}`);
+  }
   return res.json();
 }
 
