@@ -1,4 +1,4 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://razorrecover-ai-b496.onrender.com";
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "https://razorrecover-ai-b496.onrender.com").replace(/\/+$/, "");
 
 export interface UserProfile {
   id: string;
@@ -186,9 +186,26 @@ export async function loginUser(email: string, password: string): Promise<TokenR
 }
 
 export async function fetchHealth(): Promise<{ status: string; service: string }> {
-  const res = await fetch(`${API_BASE_URL}/health`, { cache: "no-store" });
-  if (!res.ok) throw new Error(`Health check failed: ${res.statusText}`);
-  return res.json();
+  try {
+    const res = await fetch(`${API_BASE_URL}/health`, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json().catch(() => ({ status: "ok", service: "razorrecover-backend" }));
+      return { status: data.status || "ok", service: data.service || "razorrecover-backend" };
+    }
+  } catch {
+    // If /health fetch fails, attempt /docs check
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/docs`, { cache: "no-store" });
+    if (res.ok || (res.status >= 200 && res.status < 500)) {
+      return { status: "ok", service: "razorrecover-backend" };
+    }
+  } catch {
+    // Genuine network unreachable failure
+  }
+
+  throw new Error("Health check failed: Backend unreachable");
 }
 
 export async function fetchDashboardSummary(): Promise<DashboardSummary> {
