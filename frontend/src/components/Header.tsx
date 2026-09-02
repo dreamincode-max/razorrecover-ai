@@ -63,14 +63,14 @@ export function Header({ onRefresh, onOpenSimulation }: HeaderProps) {
             <>
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
               <span className="text-slate-300 font-medium">
-                API: <span className="text-emerald-400">Connected</span>
+                API: <span className="text-emerald-400">Online</span>
               </span>
             </>
           ) : backendHealthy === false ? (
             <>
               <ShieldAlert className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
               <span className="text-slate-300 font-medium">
-                API: <span className="text-amber-400">Offline (Demo Data)</span>
+                API: <span className="text-amber-400">Offline</span>
               </span>
             </>
           ) : (
