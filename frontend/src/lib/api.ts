@@ -19,6 +19,9 @@ export interface DashboardSummary {
   total_amount_at_risk: number | string;
   total_recovered_amount: number | string;
   recovery_rate_percentage: number;
+  open_cases_count?: number;
+  recovered_cases_count?: number;
+  written_off_cases_count?: number;
   active_cases: number;
   pending_approvals: number;
   actions_executed: number;
@@ -211,7 +214,18 @@ export async function fetchHealth(): Promise<{ status: string; service: string }
 export async function fetchDashboardSummary(): Promise<DashboardSummary> {
   const res = await fetch(`${API_BASE_URL}/dashboard/summary`, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to fetch dashboard summary: ${res.statusText}`);
-  return res.json();
+  const data = await res.json();
+  return {
+    ...data,
+    total_cases: data.total_cases ?? 0,
+    total_amount_at_risk: data.total_amount_at_risk ?? 0,
+    total_recovered_amount: data.total_recovered_amount ?? 0,
+    recovery_rate_percentage: data.recovery_rate_percentage ?? 0,
+    active_cases: data.active_cases ?? data.open_cases_count ?? 0,
+    pending_approvals: data.pending_approvals ?? 0,
+    actions_executed: data.actions_executed ?? data.recovered_cases_count ?? 0,
+    policy_blocks: data.policy_blocks ?? data.written_off_cases_count ?? 0,
+  };
 }
 
 export async function fetchCases(status?: string, limit = 50): Promise<CasesResponse> {

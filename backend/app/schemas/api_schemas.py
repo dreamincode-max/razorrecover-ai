@@ -12,6 +12,10 @@ class DashboardSummaryResponse(BaseModel):
     open_cases_count: int = Field(description="Cases currently open or in active recovery")
     recovered_cases_count: int = Field(description="Cases successfully recovered")
     written_off_cases_count: int = Field(description="Cases written off")
+    active_cases: Optional[int] = Field(default=None, description="Active cases in agent workflow")
+    pending_approvals: Optional[int] = Field(default=0, description="Cases pending human approval")
+    actions_executed: Optional[int] = Field(default=None, description="Autonomous actions executed")
+    policy_blocks: Optional[int] = Field(default=0, description="Actions blocked by policy")
 
 class CaseListResponse(BaseModel):
     items: List[RevenueCaseResponse]

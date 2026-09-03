@@ -50,7 +50,11 @@ class DashboardService:
             recovery_rate_percentage=round(rec_rate, 2),
             open_cases_count=open_cases,
             recovered_cases_count=recovered_cases,
-            written_off_cases_count=written_off_cases
+            written_off_cases_count=written_off_cases,
+            active_cases=open_cases,
+            pending_approvals=0,
+            actions_executed=recovered_cases,
+            policy_blocks=written_off_cases
         )
 
 dashboard_service = DashboardService()
