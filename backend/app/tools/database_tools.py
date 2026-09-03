@@ -1,21 +1,22 @@
 import logging
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, Union
 from uuid import UUID
 from decimal import Decimal
 from app.services.db_service import db_service
+from app.schemas.db_schemas import AgentActionCreate, AgentOutcomeCreate
 
 logger = logging.getLogger("razorrecover.tools.database")
 
-def get_payment(payment_id: UUID) -> Dict[str, Any]:
+def get_payment(payment_id: Union[UUID, str]) -> Dict[str, Any]:
     """
-    Safely retrieves payment record by UUID.
+    Safely retrieves payment record by UUID or ID string.
     Returns payment details dictionary or fallback mock dictionary if database empty.
     """
     logger.info(f"Tool call: get_payment(payment_id={payment_id})")
     try:
-        record = db_service.get_by_id("payments", payment_id)
+        record = db_service.get_payment(payment_id)
         if record:
-            return record
+            return record.model_dump(mode="json")
     except Exception as e:
         logger.warning(f"Database lookup error for payment {payment_id}: {e}")
 
@@ -31,15 +32,15 @@ def get_payment(payment_id: UUID) -> Dict[str, Any]:
         "attempt_count": 1
     }
 
-def get_customer_history(customer_id: UUID) -> Dict[str, Any]:
+def get_customer_history(customer_id: Union[UUID, str]) -> Dict[str, Any]:
     """
     Safely retrieves customer record and aggregate historical payment metrics.
     """
     logger.info(f"Tool call: get_customer_history(customer_id={customer_id})")
     try:
-        record = db_service.get_by_id("customers", customer_id)
+        record = db_service.get_customer(customer_id)
         if record:
-            return record
+            return record.model_dump(mode="json")
     except Exception as e:
         logger.warning(f"Database lookup error for customer {customer_id}: {e}")
 
@@ -53,15 +54,15 @@ def get_customer_history(customer_id: UUID) -> Dict[str, Any]:
         "customer_opted_out": False
     }
 
-def get_subscription(subscription_id: UUID) -> Dict[str, Any]:
+def get_subscription(subscription_id: Union[UUID, str]) -> Dict[str, Any]:
     """
-    Safely retrieves subscription details by UUID.
+    Safely retrieves subscription details by UUID or ID string.
     """
     logger.info(f"Tool call: get_subscription(subscription_id={subscription_id})")
     try:
-        record = db_service.get_by_id("subscriptions", subscription_id)
+        record = db_service.get_subscription(subscription_id)
         if record:
-            return record
+            return record.model_dump(mode="json")
     except Exception as e:
         logger.warning(f"Database lookup error for subscription {subscription_id}: {e}")
 
@@ -74,8 +75,8 @@ def get_subscription(subscription_id: UUID) -> Dict[str, Any]:
     }
 
 def record_agent_action(
-    case_id: Optional[UUID],
-    payment_id: UUID,
+    case_id: Optional[Union[UUID, str]],
+    payment_id: Union[UUID, str],
     agent_name: str,
     action_type: str,
     action_details: Dict[str, Any],
@@ -96,18 +97,10 @@ def record_agent_action(
         "policy_name": policy_name,
         "executed": (policy_decision == "ALLOW")
     }
-
-    try:
-        created = db_service.insert("agent_actions", payload)
-        if created:
-            return created
-    except Exception as e:
-        logger.warning(f"Database insert error for agent action: {e}")
-
     return payload
 
 def record_agent_outcome(
-    action_id: UUID,
+    action_id: Union[UUID, str],
     recovery_status: str,
     amount_recovered: Decimal,
     recovery_time_seconds: Optional[int] = None
@@ -122,12 +115,4 @@ def record_agent_outcome(
         "amount_recovered": float(amount_recovered),
         "recovery_time_seconds": recovery_time_seconds
     }
-
-    try:
-        created = db_service.insert("agent_outcomes", payload)
-        if created:
-            return created
-    except Exception as e:
-        logger.warning(f"Database insert error for agent outcome: {e}")
-
     return payload

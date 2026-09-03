@@ -4,7 +4,7 @@ import logging
 import httpx
 from abc import ABC, abstractmethod
 from decimal import Decimal
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, Union
 from uuid import UUID
 
 from app.config import settings
@@ -15,15 +15,15 @@ logger = logging.getLogger("razorrecover.tools.razorpay")
 
 class PaymentProviderInterface(ABC):
     @abstractmethod
-    def create_payment_link(self, payment_id: UUID, amount: Decimal, customer_id: UUID, description: str) -> Dict[str, Any]:
+    def create_payment_link(self, payment_id: Union[UUID, str], amount: Decimal, customer_id: Union[UUID, str], description: str) -> Dict[str, Any]:
         pass
 
     @abstractmethod
-    def retry_payment(self, payment_id: UUID, amount: Decimal, customer_id: UUID) -> Dict[str, Any]:
+    def retry_payment(self, payment_id: Union[UUID, str], amount: Decimal, customer_id: Union[UUID, str]) -> Dict[str, Any]:
         pass
 
     @abstractmethod
-    def get_payment_status(self, payment_id: UUID) -> Dict[str, Any]:
+    def get_payment_status(self, payment_id: Union[UUID, str]) -> Dict[str, Any]:
         pass
 
 class MockPaymentProvider(PaymentProviderInterface):
@@ -209,9 +209,9 @@ def get_payment_provider() -> PaymentProviderInterface:
 # ============================================================================
 
 def create_payment_link_tool(
-    payment_id: UUID,
+    payment_id: Union[UUID, str],
     amount: Decimal,
-    customer_id: UUID,
+    customer_id: Union[UUID, str],
     description: str = "Payment Link Recovery",
     contact_count: int = 0,
     customer_opted_out: bool = False
@@ -251,9 +251,9 @@ def create_payment_link_tool(
     }
 
 def retry_payment_tool(
-    payment_id: UUID,
+    payment_id: Union[UUID, str],
     amount: Decimal,
-    customer_id: UUID,
+    customer_id: Union[UUID, str],
     retry_count: int = 0,
     payment_status: str = "FAILED"
 ) -> Dict[str, Any]:
@@ -291,7 +291,7 @@ def retry_payment_tool(
         **provider_res
     }
 
-def get_payment_status_tool(payment_id: UUID) -> Dict[str, Any]:
+def get_payment_status_tool(payment_id: Union[UUID, str]) -> Dict[str, Any]:
     """
     Controlled Data Tool: Retrieves payment status from Razorpay provider.
     """

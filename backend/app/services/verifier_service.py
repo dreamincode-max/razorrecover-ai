@@ -1,5 +1,5 @@
 import logging
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, Union
 from uuid import UUID
 from app.tools.razorpay_tools import get_payment_status_tool
 
@@ -14,7 +14,7 @@ class PaymentVerificationService:
 
     def verify_action_and_payment_state(
         self,
-        payment_id: UUID,
+        payment_id: Union[UUID, str],
         action_type: str,
         execution_result: Dict[str, Any],
         simulate_scenario: Optional[str] = None

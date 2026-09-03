@@ -1,7 +1,7 @@
 import uuid
 import logging
 from decimal import Decimal
-from typing import Dict, Any
+from typing import Dict, Any, Union
 from uuid import UUID
 
 from app.policies.recovery_policy import policy_engine
@@ -12,8 +12,8 @@ logger = logging.getLogger("razorrecover.tools.notification")
 SUPPORTED_CHANNELS = {"WHATSAPP", "SMS", "EMAIL"}
 
 def send_payment_reminder(
-    customer_id: UUID,
-    payment_id: UUID,
+    customer_id: Union[UUID, str],
+    payment_id: Union[UUID, str],
     channel: str,
     message_body: str,
     contact_count: int = 0,

@@ -1,6 +1,6 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, Union
 from uuid import UUID, uuid4
 from pydantic import BaseModel, Field, EmailStr
 
@@ -13,15 +13,15 @@ class CustomerBase(BaseModel):
     name: str
     email: str
     phone: Optional[str] = None
-    risk_segment: str = Field(default="MEDIUM", description="LOW, MEDIUM, HIGH, CRITICAL")
-    status: str = Field(default="ACTIVE", description="ACTIVE, INACTIVE, DUNNING, CHURNED")
+    risk_segment: str = Field(default="LOW", description="LOW, MEDIUM, HIGH, CRITICAL")
+    status: str = Field(default="ACTIVE", description="ACTIVE, DUNNING, CHURNED")
     metadata: Dict[str, Any] = Field(default_factory=dict)
 
 class CustomerCreate(CustomerBase):
     pass
 
 class CustomerResponse(CustomerBase):
-    id: UUID
+    id: Union[UUID, str]
     created_at: datetime
     updated_at: datetime
 
@@ -29,7 +29,7 @@ class CustomerResponse(CustomerBase):
 # 2. SUBSCRIPTION SCHEMAS
 # ============================================================================
 class SubscriptionBase(BaseModel):
-    customer_id: UUID
+    customer_id: Union[UUID, str]
     razorpay_subscription_id: Optional[str] = None
     plan_name: str
     amount: Decimal = Field(ge=0)
@@ -43,7 +43,7 @@ class SubscriptionCreate(SubscriptionBase):
     pass
 
 class SubscriptionResponse(SubscriptionBase):
-    id: UUID
+    id: Union[UUID, str]
     created_at: datetime
     updated_at: datetime
 
@@ -51,8 +51,8 @@ class SubscriptionResponse(SubscriptionBase):
 # 3. PAYMENT SCHEMAS
 # ============================================================================
 class PaymentBase(BaseModel):
-    customer_id: UUID
-    subscription_id: Optional[UUID] = None
+    customer_id: Union[UUID, str]
+    subscription_id: Optional[Union[UUID, str]] = None
     razorpay_payment_id: Optional[str] = None
     razorpay_invoice_id: Optional[str] = None
     amount: Decimal = Field(ge=0)
@@ -67,7 +67,7 @@ class PaymentCreate(PaymentBase):
     pass
 
 class PaymentResponse(PaymentBase):
-    id: UUID
+    id: Union[UUID, str]
     created_at: datetime
     updated_at: datetime
 
@@ -75,9 +75,9 @@ class PaymentResponse(PaymentBase):
 # 4. REVENUE CASE SCHEMAS
 # ============================================================================
 class RevenueCaseBase(BaseModel):
-    payment_id: UUID
-    customer_id: UUID
-    subscription_id: Optional[UUID] = None
+    payment_id: Union[UUID, str]
+    customer_id: Union[UUID, str]
+    subscription_id: Optional[Union[UUID, str]] = None
     amount_at_risk: Decimal = Field(ge=0)
     recovered_amount: Decimal = Field(default=Decimal("0.00"), ge=0)
     status: str = Field(default="OPEN", description="OPEN, IN_RECOVERY, RECOVERED, WRITTEN_OFF, PAUSED")
@@ -90,7 +90,7 @@ class RevenueCaseCreate(RevenueCaseBase):
     pass
 
 class RevenueCaseResponse(RevenueCaseBase):
-    id: UUID
+    id: Union[UUID, str]
     created_at: datetime
     updated_at: datetime
 
@@ -112,7 +112,7 @@ class PolicyCreate(PolicyBase):
     pass
 
 class PolicyResponse(PolicyBase):
-    id: UUID
+    id: Union[UUID, str]
     created_at: datetime
     updated_at: datetime
 
@@ -120,8 +120,8 @@ class PolicyResponse(PolicyBase):
 # 6. AGENT DECISION SCHEMAS
 # ============================================================================
 class AgentDecisionBase(BaseModel):
-    case_id: UUID
-    policy_id: Optional[UUID] = None
+    case_id: Union[UUID, str]
+    policy_id: Optional[Union[UUID, str]] = None
     agent_type: str
     decision_type: str
     confidence_score: Decimal = Field(ge=0, le=1)
@@ -133,15 +133,15 @@ class AgentDecisionCreate(AgentDecisionBase):
     pass
 
 class AgentDecisionResponse(AgentDecisionBase):
-    id: UUID
+    id: Union[UUID, str]
     created_at: datetime
 
 # ============================================================================
 # 7. AGENT ACTION SCHEMAS
 # ============================================================================
 class AgentActionBase(BaseModel):
-    decision_id: UUID
-    case_id: UUID
+    decision_id: Optional[Union[UUID, str]] = None
+    case_id: Optional[Union[UUID, str]] = None
     action_type: str
     channel: Optional[str] = Field(default=None, description="EMAIL, WHATSAPP, SMS, RAZORPAY_API, WEBHOOK, SYSTEM")
     status: str = Field(default="IN_PROGRESS", description="SUCCESS, FAILED, IN_PROGRESS, SKIPPED")
@@ -151,15 +151,15 @@ class AgentActionCreate(AgentActionBase):
     pass
 
 class AgentActionResponse(AgentActionBase):
-    id: UUID
+    id: Union[UUID, str]
     executed_at: datetime
 
 # ============================================================================
 # 8. AGENT OUTCOME SCHEMAS
 # ============================================================================
 class AgentOutcomeBase(BaseModel):
-    action_id: UUID
-    case_id: UUID
+    action_id: Union[UUID, str]
+    case_id: Optional[Union[UUID, str]] = None
     is_successful: bool
     recovered_amount: Decimal = Field(default=Decimal("0.00"), ge=0)
     feedback_metrics: Dict[str, Any] = Field(default_factory=dict)
@@ -168,7 +168,7 @@ class AgentOutcomeCreate(AgentOutcomeBase):
     pass
 
 class AgentOutcomeResponse(AgentOutcomeBase):
-    id: UUID
+    id: Union[UUID, str]
     evaluated_at: datetime
 
 # ============================================================================
@@ -176,7 +176,7 @@ class AgentOutcomeResponse(AgentOutcomeBase):
 # ============================================================================
 class AuditLogBase(BaseModel):
     entity_type: str
-    entity_id: Optional[UUID] = None
+    entity_id: Optional[Union[UUID, str]] = None
     event_type: str
     performed_by: str = "SYSTEM"
     payload: Dict[str, Any] = Field(default_factory=dict)
@@ -185,5 +185,5 @@ class AuditLogCreate(AuditLogBase):
     pass
 
 class AuditLogResponse(AuditLogBase):
-    id: UUID
+    id: Union[UUID, str]
     created_at: datetime

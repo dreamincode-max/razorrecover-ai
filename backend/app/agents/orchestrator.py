@@ -1,7 +1,7 @@
 import logging
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Union
 from uuid import UUID
 
 from app.schemas.agent_schemas import (
@@ -50,12 +50,17 @@ class OrchestratorAgent:
         logger.info(f"Starting orchestration workflow for payment_id={payment_id} (scenario={scenario})")
         self._log_timeline(timeline, "START", f"Workflow initialized for payment ₹{amount} (scenario={scenario or 'standard'})")
 
-        case_id: Optional[UUID] = None
+        case_id: Optional[Union[UUID, str]] = None
         iteration = 1
         max_iterations = min(request.max_iterations, 5)
 
         current_attempt = request.attempt_count
         current_contacts = request.contact_count
+        customer_opted_out = request.customer_opted_out
+        if scenario in ["policy_blocked", "customer_opted_out"]:
+            customer_opted_out = True
+        elif scenario in ["duplicate_retry", "max_retries"]:
+            current_attempt = 3
         payment_status = "SUCCESS" if scenario == "already_succeeded" else request.status
 
         # Handle AI provider unavailability scenario
@@ -177,7 +182,7 @@ class OrchestratorAgent:
                 proposed_action=selected_action,
                 amount=amount,
                 payment_status=payment_status,
-                customer_opted_out=request.customer_opted_out,
+                customer_opted_out=customer_opted_out,
                 retry_count=current_attempt - 1,
                 contact_count=current_contacts
             )

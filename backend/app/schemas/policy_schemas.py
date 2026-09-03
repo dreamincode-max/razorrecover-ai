@@ -1,13 +1,13 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Optional, Union
 from uuid import UUID
 from pydantic import BaseModel, Field
 
 class PolicyEvaluationRequest(BaseModel):
-    case_id: Optional[UUID] = Field(default=None, description="Optional recovery case UUID")
-    payment_id: UUID = Field(description="Payment transaction UUID")
-    customer_id: UUID = Field(description="Customer UUID")
+    case_id: Optional[Union[UUID, str]] = Field(default=None, description="Optional recovery case UUID")
+    payment_id: Union[UUID, str] = Field(description="Payment transaction identifier")
+    customer_id: Union[UUID, str] = Field(description="Customer identifier")
     proposed_action: str = Field(description="Action to evaluate: retry, payment_link, reminder, wait, escalate, stop, verify")
     amount: Decimal = Field(gt=0, description="Payment or action transaction amount in INR")
     currency: str = Field(default="INR", description="Currency code")

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, Union
 from uuid import UUID
 from pydantic import BaseModel, Field
 
@@ -8,9 +8,9 @@ from pydantic import BaseModel, Field
 # DETECTION SCHEMAS (Phase 5)
 # ============================================================================
 class DetectionRequest(BaseModel):
-    payment_id: UUID = Field(description="Unique payment identifier")
-    customer_id: UUID = Field(description="Customer identifier")
-    subscription_id: Optional[UUID] = Field(default=None, description="Optional subscription identifier")
+    payment_id: Union[UUID, str] = Field(description="Unique payment identifier")
+    customer_id: Union[UUID, str] = Field(description="Customer identifier")
+    subscription_id: Optional[Union[UUID, str]] = Field(default=None, description="Optional subscription identifier")
     amount: Decimal = Field(gt=0, description="Payment transaction amount in INR (must be > 0)")
     currency: str = Field(default="INR", description="Currency code")
     status: str = Field(default="FAILED", description="Payment status: SUCCESS, FAILED, PENDING")
@@ -21,25 +21,25 @@ class DetectionRequest(BaseModel):
     customer_risk_segment: str = Field(default="MEDIUM", description="Customer risk tier: LOW, MEDIUM, HIGH, CRITICAL")
 
 class DetectionResponse(BaseModel):
-    payment_id: UUID
-    customer_id: UUID
-    subscription_id: Optional[UUID] = None
+    payment_id: Union[UUID, str]
+    customer_id: Union[UUID, str]
+    subscription_id: Optional[Union[UUID, str]] = None
     amount_at_risk: Decimal
     risk_type: str = Field(description="payment_failure, subscription_failure, checkout_abandonment, overdue_receivable")
     risk_score: float = Field(ge=0.0, le=1.0, description="Deterministic risk score between 0.00 and 1.00")
     priority: str = Field(description="low, medium, high, critical")
     case_created: bool = Field(description="True if a new revenue case was created")
-    case_id: Optional[UUID] = Field(default=None, description="Created or existing revenue case UUID")
+    case_id: Optional[Union[UUID, str]] = Field(default=None, description="Created or existing revenue case UUID")
     message: str
 
 # ============================================================================
 # DIAGNOSIS SCHEMAS (Phase 7)
 # ============================================================================
 class DiagnosisRequest(BaseModel):
-    case_id: Optional[UUID] = Field(default=None, description="Optional revenue recovery case UUID")
-    payment_id: UUID = Field(description="Failed payment UUID")
-    customer_id: UUID = Field(description="Customer UUID")
-    subscription_id: Optional[UUID] = Field(default=None, description="Optional subscription UUID")
+    case_id: Optional[Union[UUID, str]] = Field(default=None, description="Optional revenue recovery case UUID")
+    payment_id: Union[UUID, str] = Field(description="Failed payment UUID")
+    customer_id: Union[UUID, str] = Field(description="Customer UUID")
+    subscription_id: Optional[Union[UUID, str]] = Field(default=None, description="Optional subscription UUID")
     amount: Decimal = Field(gt=0, description="Transaction amount in INR")
     currency: str = Field(default="INR", description="Currency code")
     error_code: Optional[str] = Field(default=None, description="Payment gateway error code")
@@ -58,9 +58,9 @@ class DiagnosisLLMOutput(BaseModel):
     candidate_interventions: List[str] = Field(description="Suggested recovery action list")
 
 class DiagnosisResponse(BaseModel):
-    case_id: Optional[UUID] = None
-    payment_id: UUID
-    customer_id: UUID
+    case_id: Optional[Union[UUID, str]] = None
+    payment_id: Union[UUID, str]
+    customer_id: Union[UUID, str]
     root_cause: str
     confidence: float
     explanation: str
@@ -72,9 +72,9 @@ class DiagnosisResponse(BaseModel):
 # STRATEGY SCHEMAS (Phase 9)
 # ============================================================================
 class StrategyRequest(BaseModel):
-    case_id: Optional[UUID] = Field(default=None, description="Optional revenue recovery case UUID")
-    payment_id: UUID = Field(description="Failed payment UUID")
-    customer_id: UUID = Field(description="Customer UUID")
+    case_id: Optional[Union[UUID, str]] = Field(default=None, description="Optional revenue recovery case UUID")
+    payment_id: Union[UUID, str] = Field(description="Failed payment UUID")
+    customer_id: Union[UUID, str] = Field(description="Customer UUID")
     amount: Decimal = Field(gt=0, description="Transaction amount in INR")
     currency: str = Field(default="INR", description="Currency code")
     diagnosis_root_cause: str = Field(default="network_issue", description="Root cause diagnostic from Phase 7")
@@ -94,8 +94,8 @@ class StrategyLLMOutput(BaseModel):
     reasoning_summary: str = Field(description="Concise strategic rationale")
 
 class StrategyResponse(BaseModel):
-    case_id: Optional[UUID] = None
-    payment_id: UUID
+    case_id: Optional[Union[UUID, str]] = None
+    payment_id: Union[UUID, str]
     action: str = Field(description="Selected strategy action: retry, payment_link, reminder, wait, escalate, stop")
     confidence: float
     expected_recovery: Decimal = Field(description="Deterministically calculated expected recovery amount (amount * probability)")
@@ -108,9 +108,9 @@ class StrategyResponse(BaseModel):
 # ORCHESTRATION SCHEMAS (Phase 12 & 13)
 # ============================================================================
 class OrchestrationRunRequest(BaseModel):
-    payment_id: UUID = Field(description="Unique failed payment UUID")
-    customer_id: UUID = Field(description="Customer UUID")
-    subscription_id: Optional[UUID] = Field(default=None, description="Optional subscription UUID")
+    payment_id: Union[UUID, str] = Field(description="Unique failed payment identifier")
+    customer_id: Union[UUID, str] = Field(description="Customer identifier")
+    subscription_id: Optional[Union[UUID, str]] = Field(default=None, description="Optional subscription identifier")
     amount: Decimal = Field(gt=0, description="Payment transaction amount in INR")
     currency: str = Field(default="INR", description="Currency code")
     status: str = Field(default="FAILED", description="Payment status: FAILED, PENDING, SUCCESS")
@@ -124,12 +124,12 @@ class OrchestrationRunRequest(BaseModel):
     max_iterations: int = Field(default=3, ge=1, le=5, description="Maximum iteration loop cap")
     simulate_scenario: Optional[str] = Field(
         default=None,
-        description="Controlled failure simulation: api_timeout, uncertain_state, action_failure, already_succeeded, db_unavailable, ai_unavailable, duplicate_retry, max_retries"
+        description="Controlled failure simulation: api_timeout, uncertain_state, action_failure, already_succeeded, db_unavailable, ai_unavailable, duplicate_retry, max_retries, policy_blocked"
     )
 
 class OrchestrationRunResponse(BaseModel):
-    case_id: Optional[UUID] = None
-    payment_id: UUID
+    case_id: Optional[Union[UUID, str]] = None
+    payment_id: Union[UUID, str]
     final_status: str = Field(description="COMPLETED, ESCALATED, BLOCKED, PENDING_APPROVAL, FAILED")
     selected_action: str = Field(description="Final executed or recommended recovery action")
     policy_result: Dict[str, Any] = Field(description="Deterministic policy evaluation result")
@@ -138,15 +138,15 @@ class OrchestrationRunResponse(BaseModel):
 
 class FailureSimulationRequest(BaseModel):
     scenario: str = Field(
-        description="Scenario: api_timeout, uncertain_state, action_failure, already_succeeded, duplicate_retry, max_retries, db_unavailable, ai_unavailable"
+        description="Scenario: api_timeout, uncertain_state, action_failure, already_succeeded, duplicate_retry, max_retries, db_unavailable, ai_unavailable, policy_blocked"
     )
-    payment_id: Optional[UUID] = None
-    customer_id: Optional[UUID] = None
+    payment_id: Optional[Union[UUID, str]] = None
+    customer_id: Optional[Union[UUID, str]] = None
     amount: Decimal = Field(default=Decimal("2999.00"), gt=0)
 
 class FailureSimulationResponse(BaseModel):
     scenario_tested: str
-    payment_id: UUID
+    payment_id: Union[UUID, str]
     handled_safely: bool
     blind_retry_prevented: bool
     final_status: str

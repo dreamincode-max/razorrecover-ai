@@ -278,7 +278,11 @@ export async function runOrchestrationWorkflow(payload: OrchestrationRunRequest)
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)
   });
-  if (!res.ok) throw new Error(`Agent orchestration failed: ${res.statusText}`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    const errorMsg = typeof err.detail === "string" ? err.detail : Array.isArray(err.detail) ? err.detail.map((d: { msg?: string }) => d.msg).join(", ") : res.statusText;
+    throw new Error(errorMsg || "Agent orchestration failed");
+  }
   return res.json();
 }
 
