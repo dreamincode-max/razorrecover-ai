@@ -88,15 +88,23 @@ export default function CaseDetailsPage({ params }: { params: Promise<PageParams
     loadCaseDetails();
   }, [loadCaseDetails]);
 
+  const rawScore = caseData ? (caseData.risk_score ?? caseData.recovery_health_score) : null;
+  const scoreVal = rawScore != null ? Math.round(Number(rawScore)) : null;
+  const rawRiskType = caseData ? (caseData.risk_type || caseData.current_stage || (caseData.subscription_id ? "SUBSCRIPTION_FAILURE" : "PAYMENT_FAILURE")) : "—";
+  const formattedRiskType = typeof rawRiskType === "string" ? rawRiskType.replace(/_/g, " ") : rawRiskType;
+  const priorityVal = caseData
+    ? (caseData.priority || (scoreVal != null ? (scoreVal >= 90 ? "CRITICAL" : scoreVal >= 70 ? "HIGH" : scoreVal >= 40 ? "MEDIUM" : "LOW") : "—"))
+    : "—";
+
   const fields = caseData
     ? [
         { label: "Customer ID", value: caseData.customer_id, mono: true },
         { label: "Payment ID", value: caseData.payment_id, mono: true },
         { label: "Subscription ID", value: caseData.subscription_id || "—", mono: true },
         { label: "Amount at Risk", value: `₹${Number(caseData.amount_at_risk).toLocaleString()}`, color: "text-white font-bold" },
-        { label: "Risk Score", value: `${caseData.risk_score}/100`, color: "text-rose-400 font-bold" },
-        { label: "Risk Type", value: caseData.risk_type, mono: false },
-        { label: "Priority", value: caseData.priority },
+        { label: "Risk Score", value: scoreVal != null ? `${scoreVal}/100` : "—", color: "text-rose-400 font-bold" },
+        { label: "Risk Type", value: formattedRiskType, mono: false },
+        { label: "Priority", value: priorityVal },
         { label: "Status", value: caseData.status },
         {
           label: "Created",

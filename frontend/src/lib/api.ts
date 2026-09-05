@@ -34,11 +34,15 @@ export interface RevenueCase {
   customer_id: string;
   subscription_id?: string;
   amount_at_risk: number | string;
+  recovered_amount?: number | string;
+  recovery_health_score?: number | string;
+  current_stage?: string;
   risk_type: string;
   risk_score: number;
   priority: string;
   status: string;
   created_at?: string;
+  updated_at?: string;
 }
 
 export interface CasesResponse {
@@ -232,13 +236,60 @@ export async function fetchCases(status?: string, limit = 50): Promise<CasesResp
   const url = status ? `${API_BASE_URL}/cases?status=${status}&limit=${limit}` : `${API_BASE_URL}/cases?limit=${limit}`;
   const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to fetch cases: ${res.statusText}`);
-  return res.json();
+  const data = await res.json();
+  const items = (data.items || []).map((item: RevenueCase) => {
+    const rawScore = item.risk_score ?? item.recovery_health_score;
+    const numScore = rawScore != null ? Math.round(Number(rawScore)) : undefined;
+    const priority = item.priority || (
+      numScore != null
+        ? numScore >= 90
+          ? "CRITICAL"
+          : numScore >= 70
+          ? "HIGH"
+          : numScore >= 40
+          ? "MEDIUM"
+          : "LOW"
+        : "MEDIUM"
+    );
+    const riskType = item.risk_type || item.current_stage || (item.subscription_id ? "SUBSCRIPTION_FAILURE" : "PAYMENT_FAILURE");
+    return {
+      ...item,
+      risk_score: numScore ?? rawScore ?? 0,
+      risk_type: typeof riskType === "string" ? riskType.replace(/_/g, " ") : riskType,
+      priority,
+    };
+  });
+  return {
+    ...data,
+    items,
+  };
 }
 
 export async function fetchCaseById(caseId: string): Promise<RevenueCase> {
   const res = await fetch(`${API_BASE_URL}/cases/${caseId}`, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to fetch case ${caseId}: ${res.statusText}`);
-  return res.json();
+  const data = await res.json();
+  const rawScore = data.risk_score ?? data.recovery_health_score;
+  const numScore = rawScore != null ? Math.round(Number(rawScore)) : undefined;
+  const priority = data.priority || (
+    numScore != null
+      ? numScore >= 90
+        ? "CRITICAL"
+        : numScore >= 70
+        ? "HIGH"
+        : numScore >= 40
+        ? "MEDIUM"
+        : "LOW"
+      : "MEDIUM"
+  );
+  const riskType = data.risk_type || data.current_stage || (data.subscription_id ? "SUBSCRIPTION_FAILURE" : "PAYMENT_FAILURE");
+
+  return {
+    ...data,
+    risk_score: numScore ?? rawScore,
+    risk_type: typeof riskType === "string" ? riskType.replace(/_/g, " ") : riskType,
+    priority,
+  };
 }
 
 export async function fetchCaseAuditLogs(caseId: string): Promise<{ case_id: string; items: AuditLogItem[]; total_count: number }> {
